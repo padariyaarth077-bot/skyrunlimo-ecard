@@ -41,12 +41,15 @@ export const business: Business = {
   facebookUrl: "https://www.facebook.com/profile.php?id=61596174350461",
 } as const;
 
+const offerSetting = import.meta.env["VITE_SKYRUN_FIRST_RIDE_OFFER"];
+export const liveFirstRideOffer =
+  offerSetting === "1" || (import.meta.env.PROD && offerSetting === undefined);
+
 export const firstRideOffer = {
   campaign: "first-ride",
-  coupon: import.meta.env["VITE_SKYRUN_FIRST_RIDE_OFFER"] === "1" ? "SKYRUNFIRST10" : "DEMO10",
+  coupon: liveFirstRideOffer ? "SKYRUNFIRST10" : "DEMO10",
   discountPercent: 10,
 } as const;
-export const liveFirstRideOffer = firstRideOffer.coupon === "SKYRUNFIRST10";
 export const showFirstRideOffer = liveFirstRideOffer || import.meta.env.DEV;
 
 export function firstRideQrUrl(origin: string) {
