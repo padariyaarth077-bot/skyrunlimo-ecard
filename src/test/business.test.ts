@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { business } from "@/lib/business";
+import { business, firstRideBookingUrl } from "@/lib/business";
 
 describe("SKYRUN LIMO business details", () => {
   it("uses the exact supplied phone numbers", () => {
@@ -29,5 +29,13 @@ describe("SKYRUN LIMO business details", () => {
 
   it("leaves the unconfirmed Google review link unset", () => {
     expect(business.googleReviewUrl).toBe("");
+  });
+
+  it("hands the first-ride sample coupon off to the website booking preview", () => {
+    const url = new URL(firstRideBookingUrl());
+    expect(url.pathname).toBe("/book");
+    expect(url.searchParams.get("preview")).toBe("qr-admin");
+    expect(url.searchParams.get("source")).toBe("connect-qr");
+    expect(url.searchParams.get("coupon")).toBe("DEMO10");
   });
 });

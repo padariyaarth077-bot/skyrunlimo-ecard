@@ -40,3 +40,35 @@ export const business: Business = {
   instagramUrl: "https://www.instagram.com/skyrun2428/",
   facebookUrl: "https://www.facebook.com/profile.php?id=61596174350461",
 } as const;
+
+export const firstRideOffer = {
+  campaign: "first-ride",
+  coupon: import.meta.env["VITE_SKYRUN_FIRST_RIDE_OFFER"] === "1" ? "SKYRUNFIRST10" : "DEMO10",
+  discountPercent: 10,
+} as const;
+export const liveFirstRideOffer = firstRideOffer.coupon === "SKYRUNFIRST10";
+export const showFirstRideOffer = liveFirstRideOffer || import.meta.env.DEV;
+
+export function firstRideQrUrl(origin: string) {
+  const url = new URL("/", origin);
+  url.searchParams.set("offer", firstRideOffer.campaign);
+  return url.href;
+}
+
+export function firstRideBookingUrl() {
+  const url = new URL(business.bookingUrl);
+  if (import.meta.env.DEV) {
+    const previewOrigin =
+      import.meta.env["VITE_SKYRUN_BOOKING_PREVIEW_ORIGIN"] ||
+      (liveFirstRideOffer ? "" : "http://127.0.0.1:5176");
+    if (previewOrigin) {
+      const origin = new URL(previewOrigin);
+      url.protocol = origin.protocol;
+      url.host = origin.host;
+    }
+    if (!liveFirstRideOffer) url.searchParams.set("preview", "qr-admin");
+  }
+  url.searchParams.set("source", "connect-qr");
+  url.searchParams.set("coupon", firstRideOffer.coupon);
+  return url.href;
+}

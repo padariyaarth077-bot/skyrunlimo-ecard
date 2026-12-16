@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import QRCode from "qrcode";
 import {
   ArrowRight,
@@ -30,6 +30,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import useEmblaCarousel from "embla-carousel-react";
 
 import { Button } from "@/components/ui/button";
+import { FirstRideOffer } from "@/components/first-ride-offer";
 import {
   Dialog,
   DialogContent,
@@ -37,7 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { business } from "@/lib/business";
+import { business, firstRideOffer, firstRideQrUrl, liveFirstRideOffer, showFirstRideOffer } from "@/lib/business";
 import { buildReviewDrafts } from "@/lib/review-drafts";
 import { buildBusinessVCard } from "@/lib/vcard";
 import logo from "@/assets/skyrun-limo-logo.png.asset.json";
@@ -120,6 +121,10 @@ const galleryPhotos = [
 ];
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { offer?: typeof firstRideOffer.campaign } =>
+    showFirstRideOffer && search["offer"] === firstRideOffer.campaign
+      ? { offer: firstRideOffer.campaign }
+      : {},
   component: Index,
   head: () => ({
     meta: [
@@ -142,6 +147,8 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const { offer } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [reviewOpen, setReviewOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
@@ -153,15 +160,22 @@ function Index() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState<number | null>(null);
   const cardUrl = business.digitalCardUrl;
+  const [offerQrUrl, setOfferQrUrl] = useState("");
+  const qrUrl = offerQrUrl || cardUrl;
 
   useEffect(() => {
-    void QRCode.toDataURL(cardUrl, {
+    let current = true;
+    setQrPng("");
+    void QRCode.toDataURL(qrUrl, {
       width: 480,
       margin: 2,
       color: { dark: "#050D1C", light: "#FFFFFF" },
       errorCorrectionLevel: "M",
-    }).then(setQrPng);
-  }, [cardUrl]);
+    }).then((png) => {
+      if (current) setQrPng(png);
+    });
+    return () => { current = false; };
+  }, [qrUrl]);
 
   const reviewFacts = useMemo(
     () => [...selectedTopics, ...(experience.trim() ? [experience.trim()] : [])],
@@ -210,7 +224,7 @@ function Index() {
     if (!qrPng) return;
     const anchor = document.createElement("a");
     anchor.href = qrPng;
-    anchor.download = "skyrun-limo-card-qr.png";
+    anchor.download = offerQrUrl ? "skyrun-first-ride-offer-qr.png" : "skyrun-limo-card-qr.png";
     anchor.click();
   }
 
@@ -522,14 +536,14 @@ function Index() {
             {qrPng ? (
               <img
                 src={qrPng}
-                alt="QR code that opens the SKYRUN LIMO digital card"
+                alt={offerQrUrl ? "QR code for the first-ride offer" : "QR code that opens the SKYRUN LIMO digital card"}
                 width={180}
                 height={180}
               />
             ) : (
               <div className="qr-loading" />
             )}
-            <p>Scan to open this card</p>
+            <p>{offerQrUrl ? "Scan for the first-ride offer" : "Scan to open this card"}</p>
           </div>
           <div className="share-grid">
             <Button variant="outline" className="btn-line" onClick={downloadQr}>
@@ -549,6 +563,28 @@ function Index() {
               <UserRoundPlus /> Save Contact
             </Button>
           </div>
+          {showFirstRideOffer && (
+            <div className="offer-qr-actions">
+              <Button
+                type="button"
+                variant="outline"
+                className="btn-line"
+                onClick={() => setOfferQrUrl(
+                  offerQrUrl ? "" : firstRideQrUrl(liveFirstRideOffer && !import.meta.env.DEV
+                    ? business.digitalCardUrl : window.location.origin),
+                )}
+              >
+                {offerQrUrl ? "Show business card QR" : "Show offer QR"}
+              </Button>
+              {offerQrUrl && (
+                <Button asChild className="btn-gold">
+                  <Link to="/" search={{ offer: firstRideOffer.campaign }}>
+                    {liveFirstRideOffer ? "Open first-ride offer" : "Open offer preview"}
+                  </Link>
+                </Button>
+              )}
+            </div>
+          )}
         </Panel>
 
         <section className="cta-panel" aria-labelledby="cta-heading">
@@ -590,6 +626,10 @@ function Index() {
       <p role="status" aria-live="polite" className={`toast ${status ? "toast-show" : ""}`}>
         {status}
       </p>
+
+      {showFirstRideOffer && offer === firstRideOffer.campaign && (
+        <FirstRideOffer onClose={() => void navigate({ search: {}, replace: true, resetScroll: false })} />
+      )}
 
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
         <DialogContent className="review-modal max-h-[90dvh] overflow-y-auto sm:max-w-lg">
