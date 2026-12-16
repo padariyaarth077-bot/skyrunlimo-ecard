@@ -17,7 +17,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("opens the offer for the campaign QR without opting the business card into it", () => {
+  it("recognizes the explicit campaign QR and keeps the ordinary card URL clean", () => {
     const origin = "http://127.0.0.1:5177";
     const validatedSearch = (href: string) => {
       const url = new URL(href, origin);

@@ -149,6 +149,8 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { offer } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [offerDismissed, setOfferDismissed] = useState(false);
+  const requestedOffer = offer === firstRideOffer.campaign;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [rating, setRating] = useState(0);
   const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
@@ -627,8 +629,13 @@ function Index() {
         {status}
       </p>
 
-      {showFirstRideOffer && offer === firstRideOffer.campaign && (
-        <FirstRideOffer onClose={() => void navigate({ search: {}, replace: true, resetScroll: false })} />
+      {(requestedOffer || (liveFirstRideOffer && !offerDismissed)) && (
+        <FirstRideOffer
+          onClose={() => {
+            setOfferDismissed(true);
+            if (requestedOffer) void navigate({ search: {}, replace: true, resetScroll: false });
+          }}
+        />
       )}
 
       <Dialog open={reviewOpen} onOpenChange={setReviewOpen}>
